@@ -1,51 +1,28 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import './App.css'
-
-const USERS_URL = '/users.json'
+import {
+  fetchUsers,
+  selectError,
+  selectFilteredUsers,
+  selectLoading,
+  selectSearch,
+  selectSelectedUser,
+  selectUser,
+  setSearch,
+} from './store/usersSlice'
 
 function App() {
-  const [users, setUsers] = useState([])
-  const [selectedUser, setSelectedUser] = useState(null)
-  const [search, setSearch] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  const loadUsers = async () => {
-    setLoading(true)
-    setError('')
-
-    try {
-      const response = await fetch(USERS_URL)
-
-      if (!response.ok) {
-        throw new Error(`Ошибка загрузки: ${response.status}`)
-      }
-
-      const data = await response.json()
-      setUsers(data)
-      setSelectedUser(data[0] ?? null)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Не удалось загрузить пользователей')
-      setUsers([])
-      setSelectedUser(null)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const dispatch = useDispatch()
+  const filteredUsers = useSelector(selectFilteredUsers)
+  const selectedUser = useSelector(selectSelectedUser)
+  const search = useSelector(selectSearch)
+  const loading = useSelector(selectLoading)
+  const error = useSelector(selectError)
 
   useEffect(() => {
-    loadUsers()
-  }, [])
-
-  const filteredUsers = useMemo(() => {
-    const normalizedSearch = search.trim().toLowerCase()
-
-    if (!normalizedSearch) {
-      return users
-    }
-
-    return users.filter((user) => user.name.toLowerCase().includes(normalizedSearch))
-  }, [search, users])
+    dispatch(fetchUsers())
+  }, [dispatch])
 
   return (
     <main className="app">
@@ -61,7 +38,7 @@ function App() {
             type="search"
             value={search}
             placeholder="Например, Leanne"
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => dispatch(setSearch(event.target.value))}
           />
         </label>
       </section>
@@ -76,7 +53,7 @@ function App() {
       {!loading && error && (
         <section className="status error" role="alert">
           <p>{error}</p>
-          <button type="button" onClick={loadUsers}>
+          <button type="button" onClick={() => dispatch(fetchUsers())}>
             Повторить
           </button>
         </section>
@@ -97,7 +74,7 @@ function App() {
                     className={`user-card ${selectedUser?.id === user.id ? 'active' : ''}`}
                     key={user.id}
                     type="button"
-                    onClick={() => setSelectedUser(user)}
+                    onClick={() => dispatch(selectUser(user.id))}
                   >
                     <span className="avatar" aria-hidden="true">
                       {user.name.slice(0, 1)}
